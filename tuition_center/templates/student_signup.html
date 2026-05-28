@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<style>
+.card {
+    max-width: 550px;
+    margin: auto;
+}
+.card h2 {
+    margin-bottom: 20px;
+}
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+.form-group {
+    margin-bottom: 4px;
+}
+.error {
+    color: red;
+    font-size: 12px;
+    min-height: 18px;
+    margin-top: 3px;
+}
+.server-error {
+    color: red;
+    font-size: 13px;
+    margin-bottom: 14px;
+    background: #fde8e8;
+    padding: 10px 14px;
+    border-radius: 7px;
+    border-left: 4px solid #c0392b;
+}
+input, select {
+    width: 100%;
+    padding: 10px 13px;
+    margin: 0;
+    border: 1.5px solid #d0d7e3;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 0.92rem;
+    background: #f8fafc;
+    color: #1c2343;
+    outline: none;
+    transition: border 0.2s, box-shadow 0.2s;
+}
+input:focus, select:focus {
+    border-color: #b2d755;
+    box-shadow: 0 0 0 3px rgba(178,215,85,0.20);
+    background: #fff;
+}
+button[type="submit"] {
+    width: 100%;
+    margin-top: 18px;
+    padding: 11px;
+    background: linear-gradient(135deg, #1c2343, #2a3f6f);
+    color: white;
+    border: none;
+    border-radius: 7px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+button[type="submit"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(28,35,67,0.35);
+}
+@media (max-width: 540px) {
+    .form-row { grid-template-columns: 1fr; gap: 0; }
+}
+</style>
+
+<div class="card">
+    <h2>Student Registration</h2>
+
+    {% if error %}
+    <div class="server-error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" onsubmit="return validateForm()">
+        {% csrf_token %}
+
+        <div class="form-row">
+            <div class="form-group">
+                <input type="text" id="first_name" name="first_name"
+                       placeholder="First Name"
+                       value="{{ request.POST.first_name }}" required>
+                <div id="fError" class="error"></div>
+            </div>
+            <div class="form-group">
+                <input type="text" id="last_name" name="last_name"
+                       placeholder="Last Name"
+                       value="{{ request.POST.last_name }}" required>
+                <div id="lError" class="error"></div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <input type="email" id="email" name="email"
+                   placeholder="Email"
+                   value="{{ request.POST.email }}" required>
+            <div id="eError" class="error"></div>
+        </div>
+
+        <div class="form-group">
+            <input type="text" id="phone" name="phone"
+                   placeholder="Phone (10 digits)"
+                   value="{{ request.POST.phone }}" required>
+            <div id="pError" class="error"></div>
+        </div>
+
+        <div class="form-group">
+            <label>Date of Birth</label>
+            <input type="date" id="dob" name="dob"
+                   value="{{ request.POST.dob }}" required>
+            <div id="dError" class="error"></div>
+        </div>
+
+        <div class="form-group">
+            <select id="gender" name="gender">
+                <option value="">Select Gender</option>
+                <option value="Male"   {% if request.POST.gender == 'Male'   %}selected{% endif %}>Male</option>
+                <option value="Female" {% if request.POST.gender == 'Female' %}selected{% endif %}>Female</option>
+                <option value="Other"  {% if request.POST.gender == 'Other'  %}selected{% endif %}>Other</option>
+            </select>
+            <div id="gError" class="error"></div>
+        </div>
+
+        <div class="form-group">
+            <input type="text" id="course" name="course"
+                   placeholder="Course"
+                   value="{{ request.POST.course }}" required>
+            <div id="cError" class="error"></div>
+        </div>
+
+        <button type="submit">Register</button>
+    </form>
+</div>
+
+<script>
+function validateForm() {
+    let valid = true;
+
+    // Helper to set/clear error
+    function setError(id, msg) {
+        document.getElementById(id).innerText = msg;
+        if (msg) valid = false;
+    }
+
+    // First name
+    const firstName = document.getElementById("first_name").value.trim();
+    setError("fError", firstName === "" ? "First name is required." : "");
+
+    // Last name
+    const lastName = document.getElementById("last_name").value.trim();
+    setError("lError", lastName === "" ? "Last name is required." : "");
+
+    // Email
+    const email = document.getElementById("email").value.trim();
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+    if (email === "") {
+        setError("eError", "Email is required.");
+    } else if (!emailPattern.test(email)) {
+        setError("eError", "Enter a valid email address.");
+    } else {
+        setError("eError", "");
+    }
+
+    // Phone
+    const phone = document.getElementById("phone").value.trim();
+    const phonePattern = /^[0-9]{10}$/;
+    if (phone === "") {
+        setError("pError", "Phone number is required.");
+    } else if (!phonePattern.test(phone)) {
+        setError("pError", "Phone must be exactly 10 digits.");
+    } else {
+        setError("pError", "");
+    }
+
+    // DOB
+    const dob = document.getElementById("dob").value;
+    if (dob === "") {
+        setError("dError", "Date of Birth is required.");
+    } else {
+        // Ensure DOB is not in the future
+        const today = new Date().toISOString().split("T")[0];
+        setError("dError", dob > today ? "Date of Birth cannot be in the future." : "");
+    }
+
+    // Gender
+    const gender = document.getElementById("gender").value;
+    setError("gError", gender === "" ? "Please select a gender." : "");
+
+    // Course
+    const course = document.getElementById("course").value.trim();
+    setError("cError", course === "" ? "Course is required." : "");
+
+    return valid;
+}
+</script>
+
+{% endblock %}
